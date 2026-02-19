@@ -1,0 +1,22 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install deps first (better layer caching)
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Copy prisma files for generate/migrate commands
+COPY prisma ./prisma
+
+# Generate prisma client inside the container
+RUN npx prisma generate
+
+EXPOSE 3000
+
+# On start:
+# - ensure prisma client is up-to-date (safe)
+# - run dev migrations (creates DB schema if needed)
+# - run next dev
+CMD sh -c "npx prisma generate && npx prisma migrate dev --name init --skip-seed && npm run dev -- --port 3000"
+

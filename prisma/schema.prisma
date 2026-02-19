@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum IssueState {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum Risk {
+  low
+  medium
+  high
+}
+
+model Issue {
+  id          String     @id @default(cuid())
+  key         String     @unique
+  project     String
+  summary     String
+  platform    String
+  saRisk      Risk
+  state       IssueState
+  pr          String?
+  owner       String?
+  tags        String[]   @default([])
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  history     IssueEvent[]
+}
+
+model IssueEvent {
+  id      String   @id @default(cuid())
+  issueId String
+  at      DateTime @default(now())
+  by      String
+  event   String
+
+  issue   Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+}
+

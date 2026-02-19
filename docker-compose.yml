@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16
+    container_name: issue-tracker-db
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: issue-tracker-web
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      # Helps file watching work reliably on macOS/Windows
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount your source into the container
+      - .:/app
+      # Keep container node_modules so host node_modules doesn't interfere
+      - node_modules:/app/node_modules
+      # Optional: keep Next build cache inside a volume (faster rebuilds)
+      - next_cache:/app/.next
+
+volumes:
+  postgres_data:
+  node_modules:
+  next_cache:
+
